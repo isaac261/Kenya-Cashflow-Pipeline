@@ -1,0 +1,28 @@
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+
+# Runtime files
+logs/
+**/logs/
+*.log
+
+# Datasets and local databases
+data/
+source/
+*.csv
+*.db
+*.sqlite
+
+# Windows
+Thumbs.db

@@ -1,173 +1,202 @@
-# Kenya-Cashflow-Pipeline
-An end-to-end data engineering pipeline for Kenyan household transactions, built with Python, Apache Airflow, Docker, and PostgreSQL. Automates ETL, transaction classification, and data-quality checks, loading 369,570 clean records for analysis and Power BI reporting.
-# Kenya Cashflow ETL Pipeline
+# Kenya Household Cashflow Analytics
 
-An orchestrated data engineering pipeline that stages, transforms, audits, and loads household cashflow transaction data into PostgreSQL. Apache Airflow coordinates the workflow, Docker Compose runs the services, Python performs the ETL and quality checks, and PostgreSQL stores the staging and cleaned datasets.
+## Project Overview
 
-## Project status
+Kenya Household Cashflow Analytics is an end-to-end data engineering and analytics project designed to process, transform, validate and analyse household financial transaction data.
 
-**Verified end-to-end execution:** December 4, 2026  
-**Airflow DAG:** `kenya_cashflow_pipeline`  
-**Final table:** `kfd.household_cashflow_clean`  
-**Verified final row count:** **369,570**
+The project uses Python for data processing, Apache Airflow for workflow orchestration, PostgreSQL for data storage and Metabase for interactive business intelligence and visualisation.
 
-All four Airflow tasks completed successfully in the verified run. The final database row count was checked independently with PostgreSQL after the DAG completed.
+The objective is to transform raw household transaction records into structured, reliable data that can support analysis of household income, expenditure, cashflow patterns, regional differences and large financial shocks.
 
-## Architecture
+## Project Objectives
 
-```mermaid
-flowchart TD
-    A[Source CSV] --> B[stage_raw]
-    B --> C[(PostgreSQL: stg_kfd_transactions)]
-    C --> D[transform]
-    D --> E[(PostgreSQL: stg_kfd_classified)]
-    C --> F[quality_check]
-    E --> G[load_clean]
-    G --> H[(PostgreSQL: household_cashflow_clean)]
+- Build an automated ETL pipeline for household transaction data.
+- Extract and stage raw transaction records.
+- Clean, transform and classify financial transactions.
+- Implement data quality checks.
+- Load processed records into PostgreSQL.
+- Orchestrate pipeline execution using Apache Airflow.
+- Develop an interactive analytics dashboard using Metabase.
+- Generate insights into household cashflow patterns.
 
-    I[Apache Airflow DAG] -. orchestrates .-> B
-    I -. orchestrates .-> D
-    I -. orchestrates .-> F
-    I -. orchestrates .-> G
-```
+## Technology Stack
 
-### Technology stack
-
-- **Apache Airflow 3.4.0** — DAG orchestration and task monitoring.
-- **Docker Desktop and Docker Compose** — local container environment.
-- **CeleryExecutor and Redis** — distributed task execution and message broker.
-- **Python** — extraction, transformation, classification, and data-quality auditing.
-- **PostgreSQL 16** — Airflow metadata storage and project data storage.
-- **SQL** — database schema, staging tables, and final data validation.
-
-The project uses a PostgreSQL database named `airflow` for Airflow metadata and a separate database named `kfd` for the cashflow pipeline data.
-
-## Workflow
-
-The DAG runs four tasks in this order:
-
-1. **`stage_raw`** — reads the source CSV mounted into the worker container at `/opt/airflow/source/diaries_transactions_all.csv` and stages transaction records in `stg_kfd_transactions`. The pipeline also maintains run information in `pipeline_run_log`.
-2. **`transform`** — reads the staged records, classifies transaction types, and writes the classified output to `stg_kfd_classified`.
-3. **`quality_check`** — scans the staged transaction payloads and reports issues in key fields. This audit is read-only; it does not modify the database.
-4. **`load_clean`** — loads eligible operating transaction records into `household_cashflow_clean`.
-
-The dependency chain is:
-
-`stage_raw >> transform >> quality_check >> load_clean`
-
-The DAG is configured for manual triggering (`schedule=None`).
-
-## Database structure
-
-The project schema includes these tables:
-
-| Table | Purpose |
+| Technology | Purpose |
 |---|---|
-| `pipeline_run_log` | Tracks pipeline execution metadata. |
-| `stg_kfd_transactions` | Stores staged source transaction records. |
-| `stg_kfd_classified` | Stores transformed and classified records. |
-| `household_cashflow_clean` | Stores the cleaned cashflow output. |
+| Python | ETL development and data processing |
+| Apache Airflow | Pipeline orchestration |
+| PostgreSQL | Relational database and data storage |
+| Docker | Containerisation and service management |
+| Metabase | Business intelligence and visualisation |
+| SQL | Data transformation, aggregation and analysis |
 
-The schema is maintained in `sql/schema.sql`.
+## System Architecture
 
-## Verified execution results
+The project follows an ETL architecture:
 
-The December 4, 2026 manual DAG run completed with the following task states:
+1. **Extract:** Read raw household transaction records from the source CSV file.
+2. **Stage:** Load raw records into PostgreSQL staging tables.
+3. **Transform:** Classify and standardise transaction records.
+4. **Validate:** Perform data quality checks.
+5. **Load:** Store processed transactions in the clean analytical table.
+6. **Visualise:** Connect Metabase to PostgreSQL and develop an interactive dashboard.
 
-| Airflow task | Result |
+### Pipeline Workflow
+
+`Raw CSV → Staging → Transformation → Quality Checks → PostgreSQL Clean Table → Metabase Dashboard`
+
+## Apache Airflow Pipeline
+
+The project uses an Airflow DAG named:
+
+`kenya_cashflow_pipeline`
+
+The DAG contains four sequential tasks:
+
+1. `stage_raw` — stages raw transaction data.
+2. `transform` — transforms and classifies transactions.
+3. `quality_check` — performs data quality validation.
+4. `load_clean` — loads processed records into the clean table.
+
+The task dependency is:
+
+`stage_raw → transform → quality_check → load_clean`
+
+## Database Design
+
+The project uses a PostgreSQL database named `kfd`.
+
+The main analytical table is:
+
+`public.household_cashflow_clean`
+
+Important fields include:
+
+| Column | Description |
 |---|---|
-| `stage_raw` | Success |
-| `transform` | Success |
-| `quality_check` | Success |
-| `load_clean` | Success |
+| transaction_id | Transaction identifier |
+| household_id | Household identifier |
+| transaction_date | Date of transaction |
+| amount | Transaction amount |
+| direction | Inflow or outflow |
+| signed_amount | Signed transaction amount |
+| original_category | Original transaction category |
+| standardized_category | Standardised transaction category |
+| region_id | Region identifier |
+| mode_of_payment | Payment method |
+| is_large_shock | Large financial shock indicator |
+| quality_flags | Data quality information |
+| source_row_number | Original source row reference |
+| loaded_at | Record loading timestamp |
 
-The quality audit processed **483,949 staged records** and reported the following issue counts:
+Other database tables include:
 
-| Quality finding | Records | Share of audited records |
-|---|---:|---:|
-| Missing or invalid amount | 519 | 0.11% |
-| Missing or invalid direction | 14,912 | 3.08% |
-| Missing payment method | 7,657 | 1.58% |
-| Zero or negative amount | 4,489 | 0.93% |
+- `stg_kfd_transactions`
+- `stg_kfd_classified`
+- `pipeline_run_log`
 
-These are issue counts by check, not a count of distinct affected transactions; a transaction may be flagged by more than one check. The audit completed successfully while reporting these findings. A successful audit task means the audit ran to completion, not that every source value was error-free.
+## Business Intelligence Dashboard
 
-### Final database verification
+The project includes a Metabase dashboard titled **Kenya Household Cashflow Analytics**.
 
-After the DAG completed, the final table was checked directly in PostgreSQL:
+### Key Performance Indicators
 
-```sql
-SELECT COUNT(*) AS total_clean_records
-FROM household_cashflow_clean;
-```
+| KPI | Result |
+|---|---:|
+| Total Inflows | KES 82,934,970 |
+| Total Outflows | KES 76,394,712 |
+| Net Cashflow | KES 6,540,258 |
+| Total Transactions | 369,570 |
 
-Verified result:
+Net cashflow is calculated as total inflows less total outflows.
 
-```text
- total_clean_records
----------------------
-              369570
-(1 row)
-```
+### Analytical Visualisations
 
-The verified final row count was **369,570**.
+The dashboard includes:
 
-## Repository layout
+1. Monthly Cashflow Trend
+2. Cashflow by Category
+3. Regional Cashflow Analysis
+4. Cashflow by Payment Method
+5. Household Cashflow Analysis — Top 15 households
+6. Large Financial Shocks Analysis
+
+These visualisations support analysis of income and expenditure patterns, household-level differences, regional activity and exceptional financial transactions.
+
+## Project Structure
 
 ```text
 kenya-cashflow-pipeline/
+│
 ├── airflow/
 │   ├── dags/
 │   │   └── kenya_cashflow_pipeline.py
-│   ├── docker-compose.yaml
-│   └── .env                 # local configuration; do not commit secrets
+│   └── docker-compose.yaml
+│
 ├── config/
 │   └── db_config.py
+│
+├── data/
+│
 ├── etl/
 │   ├── stage_raw.py
 │   ├── transform.py
 │   ├── quality_check.py
 │   └── load_clean.py
-├── sql/
-│   └── schema.sql
-├── data/
+│
 ├── logs/
 ├── reports/
+├── sql/
 ├── tests/
+├── venv/
+│
 └── README.md
 ```
 
-The source CSV is mounted into the containers from the host machine. It is not embedded in this README.
+## Running the Project
 
-## Local execution
+The services are containerised using Docker Compose.
 
-From the project root in PowerShell, start the services with:
+From the project root directory, run:
 
 ```powershell
 docker compose -f .\airflow\docker-compose.yaml up -d
 ```
 
-Open the Airflow interface at [http://localhost:8082](http://localhost:8082), locate `kenya_cashflow_pipeline`, and trigger the DAG manually. Monitor the four tasks in Graph view. After a successful run, verify the final table count using the SQL query above.
+The main interfaces are:
 
-## Evidence to include in a portfolio
+- Apache Airflow: `http://localhost:8082`
+- Metabase: `http://localhost:3000`
 
-Capture and retain these items from your own environment:
+Database credentials and other environment-specific settings should be configured locally and must not be committed to version control.
 
-1. Airflow Graph view showing all four tasks in the successful state.
-2. The `quality_check` task log showing the audit summary and `RESULT: QUALITY AUDIT COMPLETE`.
-3. The PostgreSQL query and result showing `369570` rows in `household_cashflow_clean`.
-4. Optionally, a database schema view showing the four project tables.
+## Project Results
 
-These pieces of evidence demonstrate orchestration, execution, data-quality inspection, and persistence of the final output.
+The pipeline successfully populated the clean analytical table with **369,570 household transaction records**.
 
-## Further improvements
+The processed data supports analysis of:
 
-- Define explicit quality thresholds and decide whether selected findings should warn, quarantine, or fail a run.
-- Add automated unit and integration tests for the ETL transformations and database loading logic.
-- Add reconciliation checks between staged, classified, and loaded record counts.
-- Add structured run metrics and failure alerts.
-- Document transaction classification rules and data-dictionary definitions for the final table.
+- Household inflows and outflows.
+- Net cashflow.
+- Monthly financial trends.
+- Transaction categories.
+- Regional cashflow patterns.
+- Payment methods.
+- Large financial shocks.
 
-## Notes
+## Limitations and Future Improvements
 
-This README documents the verified local execution described above. It does not claim the pipeline is production-hardened. Before deploying beyond a local environment, review secrets management, access controls, retry behavior, resource limits, data retention, monitoring, and recovery procedures.
+Potential areas for further development include:
+
+- Expanding data quality and automated testing coverage.
+- Improving handling of missing and inconsistent source fields.
+- Adding more detailed regional analysis.
+- Implementing incremental data loading.
+- Adding automated pipeline monitoring and failure notifications.
+- Introducing more advanced household cashflow forecasting.
+
+## Conclusion
+
+Kenya Household Cashflow Analytics demonstrates an end-to-end data engineering workflow, integrating data ingestion, transformation, validation, database management, workflow orchestration and business intelligence.
+
+It provides a foundation for converting raw household financial records into structured analytical data and actionable insights.

@@ -1,4 +1,4 @@
-# Environment variables and secrets
+﻿# Environment variables and secrets
 .env
 .env.*
 !.env.example
@@ -6,23 +6,55 @@
 **/.env.*
 !**/.env.example
 
-# Python
-__pycache__/
-*.py[cod]
+# Python virtual environments
 venv/
 .venv/
+env/
 
-# Runtime files
+# Python cache files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Jupyter files
+.ipynb_checkpoints/
+
+# Logs
 logs/
 **/logs/
 *.log
 
-# Datasets and local databases
+# Local datasets and raw source files
 data/
 source/
 *.csv
+*.xlsx
+*.xls
+
+# Database files and backups
 *.db
 *.sqlite
+*.sql.gz
+*.dump
+*.backup
 
-# Windows
+# Airflow runtime files
+airflow/logs/
+airflow/plugins/__pycache__/
+
+# Operating system files
+.DS_Store
 Thumbs.db
+Desktop.ini
+
+# IDE settings
+.vscode/
+.idea/
+
+# Temporary files
+*.tmp
+*.temp
+
+# Local backups
+backups/
+airflow/docker-compose.yaml.before-*
